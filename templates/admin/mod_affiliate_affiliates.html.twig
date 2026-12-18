@@ -1,0 +1,73 @@
+{% extends "layout_default.html.twig" %}
+{% block meta_title %}{{ 'Affiliates'|trans }}{% endblock %}
+{% set active_menu = 'affiliate' %}
+{% block breadcrumbs %}
+<ul class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ '/'|url({area: 'admin'}) }}">{{ 'Home'|trans }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ 'affiliate'|url({area: 'admin'}) }}">{{ 'Affiliates'|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ 'Affiliates'|trans }}</li>
+</ul>
+{% endblock %}
+
+{% block content %}
+{% set list = admin.affiliate_get_list({"status": request.status, "search": request.search, "page": request.page, "per_page": 20}) %}
+{% set cur = admin.affiliate_get_stats.currency %}
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="{{ 'affiliate/affiliates'|url({area: 'admin'}) }}" class="row g-2">
+            <div class="col-md-4"><input class="form-control" type="text" name="search" value="{{ request.search }}" placeholder="{{ 'Search name, e-mail or code'|trans }}"></div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">{{ 'All statuses'|trans }}</option>
+                    {% for st in ['pending','active','suspended','rejected'] %}<option value="{{ st }}" {{ request.status == st ? 'selected' }}>{{ st|capitalize }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit">{{ 'Filter'|trans }}</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead><tr><th>{{ 'Affiliate'|trans }}</th><th>{{ 'Code'|trans }}</th><th>{{ 'Status'|trans }}</th><th>{{ 'Clicks (unique)'|trans }}</th><th>{{ 'Signups'|trans }}</th><th>{{ 'Purchases'|trans }}</th><th>{{ 'Earned'|trans }}</th><th>{{ 'Rate'|trans }}</th><th></th></tr></thead>
+            <tbody>
+            {% for a in list.list %}
+                <tr>
+                    <td><a href="{{ 'client/manage'|url({area: 'admin'}) }}/{{ a.client_id }}">{{ a.first_name }} {{ a.last_name }}</a><div class="small text-muted">{{ a.email }}</div></td>
+                    <td><code>{{ a.code }}</code></td>
+                    <td><span class="badge {{ a.status == 'active' ? 'bg-success' : (a.status == 'pending' ? 'bg-warning' : 'bg-secondary') }}">{{ a.status }}</span></td>
+                    <td>{{ a.clicks }} <span class="text-muted">({{ a.unique_clicks }})</span></td>
+                    <td>{{ a.referrals }}</td>
+                    <td>{{ a.purchases }}</td>
+                    <td>{{ a.earned|format_currency(cur) }}</td>
+                    <td>{% if a.commission_type %}{{ a.commission_type == 'percent' ? a.commission_value ~ '%' : a.commission_value|format_currency(cur) }}{% else %}<span class="text-muted">{{ 'default'|trans }}</span>{% endif %}</td>
+                    <td class="text-end text-nowrap">
+                        {% if a.status == 'pending' %}
+                            <a class="btn btn-sm btn-success" href="{{ 'affiliate/set_status'|api_url(query: {'id': a.id, 'status': 'active'}, role: 'admin') }}" {{ fb_api_link({reload: true}) }}>{{ 'Approve'|trans }}</a>
+                            <a class="btn btn-sm btn-outline-danger" href="{{ 'affiliate/set_status'|api_url(query: {'id': a.id, 'status': 'rejected'}, role: 'admin') }}" {{ fb_api_link({reload: true}) }}>{{ 'Reject'|trans }}</a>
+                        {% endif %}
+                        <a class="btn btn-sm btn-outline-primary" href="{{ 'affiliate/manage'|url({area: 'admin'}) }}/{{ a.id }}">{{ 'Manage'|trans }}</a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="9" class="text-center text-muted">{{ 'No affiliates found'|trans }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer">{% include "partial_pagination.html.twig" with {'list': list, 'url': 'affiliate/affiliates'} %}</div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h3 class="card-title">{{ 'Add an existing client as affiliate'|trans }}</h3></div>
+    <div class="card-body">
+        <form action="{{ 'affiliate/create'|api_url(role: 'admin') }}" class="row g-2" {{ fb_api_form({redirect: 'affiliate/affiliates'|url({area: 'admin'})}) }}>
+            <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+            <div class="col-md-3"><input class="form-control" type="number" name="client_id" min="1" required placeholder="{{ 'Client ID'|trans }}"></div>
+            <div class="col-md-3"><input class="form-control" type="text" name="code" placeholder="{{ 'Custom code (optional)'|trans }}"></div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit">{{ 'Create affiliate'|trans }}</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

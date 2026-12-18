@@ -1,0 +1,189 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+{% block meta_title %}{{ 'Affiliate Program — Earn 5% On Every Referral'|trans }}{% endblock %}
+{% block body_class %}affiliate-public{% endblock %}
+
+{% block content %}
+{% set p = guest.affiliate_get_program %}
+{% set cur = p.currency|default('USD') %}
+
+<div class="container-xl py-3">
+    {# Hero Section #}
+    <div class="card card-lg mb-4 shadow-sm border-0 bg-primary-lt">
+        <div class="card-body py-5 text-center">
+            <span class="badge bg-primary text-uppercase px-3 py-2 mb-3 fs-6">{{ 'Official Partner Program'|trans }}</span>
+            <h1 class="display-6 fw-bold mb-3 text-dark">
+                {{ 'Earn 5% on the first payment of every customer you refer.'|trans }}
+            </h1>
+            <p class="lead text-muted mx-auto mb-4" style="max-width: 720px;">
+                {{ 'Join our affiliate program today and start earning passive income. Share your unique referral link with your clients, followers, or friends and earn 5% commission on their first purchase with reliable 30-day tracking and multi-currency payouts.'|trans }}
+            </p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                {% if client %}
+                    <a href="{{ 'affiliate'|url }}" class="btn btn-primary btn-lg px-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="22" height="22" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                        {{ 'Go to Affiliate Dashboard'|trans }}
+                    </a>
+                {% else %}
+                    <a href="{{ 'signup'|url }}" class="btn btn-primary btn-lg px-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="22" height="22" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><line x1="19" y1="11" x2="19" y2="17"/><line x1="16" y1="14" x2="22" y2="14"/></svg>
+                        {{ 'Join Affiliate Program'|trans }}
+                    </a>
+                    <a href="{{ 'login'|url }}" class="btn btn-outline-primary btn-lg px-4">
+                        {{ 'Client Login'|trans }}
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# 3-Step How It Works #}
+    <div class="mb-5">
+        <div class="text-center mb-4">
+            <h2 class="h1 fw-bold">{{ 'How It Works'|trans }}</h2>
+            <p class="text-muted">{{ 'Start earning in three simple steps.'|trans }}</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="card h-100 text-center shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <div class="avatar avatar-xl bg-primary text-white rounded-circle mb-3 mx-auto shadow-sm">
+                            <span class="fs-2 fw-bold">1</span>
+                        </div>
+                        <h3 class="card-title h3 mb-2">{{ 'Sign Up & Get Your Link'|trans }}</h3>
+                        <p class="text-muted mb-0">
+                            {{ 'Create your account or log in. Head to the Affiliate section to instantly grab your custom referral link.'|trans }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 text-center shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <div class="avatar avatar-xl bg-primary text-white rounded-circle mb-3 mx-auto shadow-sm">
+                            <span class="fs-2 fw-bold">2</span>
+                        </div>
+                        <h3 class="card-title h3 mb-2">{{ 'Share & 30-Day Tracking'|trans }}</h3>
+                        <p class="text-muted mb-0">
+                            {{ 'Referrals are tracked for 30 days after the click. Even if your visitor signs up weeks later, you still get full credit.'|trans }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 text-center shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <div class="avatar avatar-xl bg-primary text-white rounded-circle mb-3 mx-auto shadow-sm">
+                            <span class="fs-2 fw-bold">3</span>
+                        </div>
+                        <h3 class="card-title h3 mb-2">{{ 'Earn 5% Commission'|trans }}</h3>
+                        <p class="text-muted mb-0">
+                            {{ 'Commissions are confirmed after 30 days. Withdraw as soon as you reach the $100.00 minimum payout.'|trans }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Program Highlights & Multi-Currency Information #}
+    <div class="row g-4 mb-5">
+        <div class="col-lg-7">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                    <h3 class="card-title h2 mb-0">{{ 'Program Highlights'|trans }}</h3>
+                </div>
+                <div class="card-body px-4 py-3">
+                    <div class="list-group list-group-flush">
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                            <div>
+                                <strong class="d-block">{{ 'Commission Rate'|trans }}</strong>
+                                <span class="text-muted small">{{ 'Earned on the customer’s first paid invoice'|trans }}</span>
+                            </div>
+                            <span class="badge bg-success-lt fs-5 px-3 py-2">5%</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                            <div>
+                                <strong class="d-block">{{ 'Tracking Duration'|trans }}</strong>
+                                <span class="text-muted small">{{ 'Attribution window after visitor clicks your link'|trans }}</span>
+                            </div>
+                            <span class="badge bg-secondary-lt fs-6 px-3 py-2">30 {{ 'Days'|trans }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                            <div>
+                                <strong class="d-block">{{ 'Hold / Confirmation Period'|trans }}</strong>
+                                <span class="text-muted small">{{ 'Commissions are confirmed and ready for withdrawal'|trans }}</span>
+                            </div>
+                            <span class="badge bg-secondary-lt fs-6 px-3 py-2">30 {{ 'Days'|trans }}</span>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3">
+                            <div>
+                                <strong class="d-block">{{ 'Minimum Payout'|trans }}</strong>
+                                <span class="text-muted small">{{ 'Available balance required to request a payout'|trans }}</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary-lt fs-5 px-3 py-2">{{ p.min_payout|format_currency(cur) }}</span>
+                                {% if p.converted_min_payout['TZS'] is defined %}
+                                    <div class="text-muted small mt-1">≈ {{ p.converted_min_payout['TZS']|format_currency('TZS') }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-3 border-0">
+                            <div>
+                                <strong class="d-block">{{ 'Supported Payout Methods'|trans }}</strong>
+                                <span class="text-muted small">{{ 'Multiple convenient ways to receive your earnings'|trans }}</span>
+                            </div>
+                            <span class="text-end text-muted small fw-bold">
+                                PayPal &bull; Bank Transfer &bull; Crypto &bull; Account Credit
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# Multi-Currency Card #}
+        <div class="col-lg-5">
+            <div class="card h-100 shadow-sm border-0 bg-light">
+                <div class="card-body p-4 d-flex flex-column">
+                    <div class="mb-3">
+                        <span class="badge bg-azure text-white text-uppercase px-2 py-1 mb-2">{{ 'Multi-Currency'|trans }}</span>
+                        <h3 class="h3 fw-bold mb-2">{{ 'USD & Tanzania Shillings (TZS)'|trans }}</h3>
+                    </div>
+                    <p class="text-muted">
+                        {{ 'Our platform supports dual-currency billing in US Dollars (USD) and Tanzanian Shillings (TZS).'|trans }}
+                    </p>
+                    <ul class="text-muted ps-3 mb-4 space-y-2">
+                        <li class="mb-2"><strong>{{ 'Fair Conversion:'|trans }}</strong> {{ 'If a referred customer pays an invoice in TZS, your 5% commission is automatically calculated and tracked at live exchange rates.'|trans }}</li>
+                        <li class="mb-2"><strong>{{ 'Flexible Payouts:'|trans }}</strong> {{ 'Receive payouts via Bank, PayPal, Crypto, or instant Account Credit applied directly to your account in your preferred billing currency.'|trans }}</li>
+                        <li><strong>{{ 'Zero Confusion:'|trans }}</strong> {{ 'Balances and payouts display both USD amounts and real-time TZS approximations.'|trans }}</li>
+                    </ul>
+                    <div class="mt-auto pt-3 border-top">
+                        <div class="small text-muted">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon text-success me-1" width="18" height="18" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+                            {{ 'Automatic currency conversion with no hidden fees.'|trans }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Bottom CTA Banner #}
+    <div class="card bg-dark text-white shadow text-center p-4 p-md-5 border-0">
+        <div class="card-body">
+            <h2 class="display-6 fw-bold mb-3 text-white">{{ 'Ready to start earning with us?'|trans }}</h2>
+            <p class="lead text-light mb-4 mx-auto" style="max-width: 600px;">
+                {{ 'Sign up takes less than a minute. Grab your referral link and earn 5% on every referred customer today.'|trans }}
+            </p>
+            <div class="d-flex justify-content-center gap-3 flex-wrap">
+                {% if client %}
+                    <a href="{{ 'affiliate'|url }}" class="btn btn-primary btn-lg px-4">{{ 'Open Affiliate Dashboard'|trans }}</a>
+                {% else %}
+                    <a href="{{ 'signup'|url }}" class="btn btn-primary btn-lg px-4">{{ 'Create Free Account'|trans }}</a>
+                    <a href="{{ 'login'|url }}" class="btn btn-outline-light btn-lg px-4">{{ 'Sign In'|trans }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

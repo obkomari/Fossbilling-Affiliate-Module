@@ -1,0 +1,191 @@
+{% extends "layout_default.html.twig" %}
+{% block meta_title %}{{ 'Affiliate settings'|trans }}{% endblock %}
+{% set active_menu = 'affiliate' %}
+{% block breadcrumbs %}
+<ul class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ '/'|url({area: 'admin'}) }}">{{ 'Home'|trans }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ 'affiliate'|url({area: 'admin'}) }}">{{ 'Affiliates'|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ 'Settings'|trans }}</li>
+</ul>
+{% endblock %}
+
+{% block content %}
+{% set s = admin.affiliate_settings_get %}
+{% set cur = admin.affiliate_get_stats.currency %}
+<form action="{{ 'affiliate/settings_update'|api_url(role: 'admin') }}" {{ fb_api_form({message: 'Settings saved'|trans}) }}>
+<input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+
+<div class="card mb-3">
+    <div class="card-header"><h3 class="card-title">{{ 'Program'|trans }}</h3></div>
+    <div class="card-body row g-3">
+        <div class="col-md-4">
+            <label class="form-label">{{ 'Program status'|trans }}</label>
+            <input type="hidden" name="enabled" value="0">
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="enabled" value="1" {{ s.enabled ? 'checked' }}><span class="form-check-label">{{ 'Enabled (tracking and commissions)'|trans }}</span></label>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">{{ 'Who can join'|trans }}</label>
+            <select name="registration" class="form-select">
+                <option value="open" {{ s.registration == 'open' ? 'selected' }}>{{ 'Any client (instant approval)'|trans }}</option>
+                <option value="approval" {{ s.registration == 'approval' ? 'selected' }}>{{ 'Any client (admin approval required)'|trans }}</option>
+                <option value="closed" {{ s.registration == 'closed' ? 'selected' }}>{{ 'Closed (admin adds affiliates)'|trans }}</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">{{ 'Terms URL (client must accept)'|trans }}</label>
+            <input class="form-control" type="text" name="terms_url" value="{{ s.terms_url }}" placeholder="https://example.com/affiliate-terms">
+        </div>
+        <div class="col-12">
+            <label class="form-label">{{ 'Program description (shown to clients, plain text)'|trans }}</label>
+            <textarea class="form-control" name="program_description" rows="3">{{ s.program_description }}</textarea>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h3 class="card-title">{{ 'Commission'|trans }} <span class="text-muted small">({{ cur }})</span></h3></div>
+    <div class="card-body row g-3">
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Default type'|trans }}</label>
+            <select name="commission_type" class="form-select">
+                <option value="percent" {{ s.commission_type == 'percent' ? 'selected' }}>{{ 'Percentage of invoice'|trans }}</option>
+                <option value="fixed" {{ s.commission_type == 'fixed' ? 'selected' }}>{{ 'Fixed amount per paid invoice'|trans }}</option>
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label">{{ 'Default value'|trans }}</label><input class="form-control" type="number" step="0.01" min="0" name="commission_value" value="{{ s.commission_value }}"></div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Commission applies to'|trans }}</label>
+            <select name="commission_duration" class="form-select">
+                <option value="first" {{ s.commission_duration == 'first' ? 'selected' }}>{{ 'First paid invoice only'|trans }}</option>
+                <option value="months" {{ s.commission_duration == 'months' ? 'selected' }}>{{ 'Recurring for N months after signup'|trans }}</option>
+                <option value="lifetime" {{ s.commission_duration == 'lifetime' ? 'selected' }}>{{ 'Lifetime recurring'|trans }}</option>
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label">{{ 'Recurring months (N)'|trans }}</label><input class="form-control" type="number" min="1" name="commission_months" value="{{ s.commission_months }}"></div>
+        <div class="col-md-3"><label class="form-label">{{ 'Signup bonus (paid on first invoice)'|trans }}</label><input class="form-control" type="number" step="0.01" min="0" name="signup_bonus" value="{{ s.signup_bonus }}"></div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Exclude account-credit deposits'|trans }}</label>
+            <input type="hidden" name="exclude_deposits" value="0">
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="exclude_deposits" value="1" {{ s.exclude_deposits ? 'checked' }}><span class="form-check-label">{{ 'Yes'|trans }}</span></label>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Claw back on full refund'|trans }}</label>
+            <input type="hidden" name="clawback_on_refund" value="0">
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="clawback_on_refund" value="1" {{ s.clawback_on_refund ? 'checked' }}><span class="form-check-label">{{ 'Yes'|trans }}</span></label>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h3 class="card-title">{{ 'Tracking & fraud protection'|trans }}</h3></div>
+    <div class="card-body row g-3">
+        <div class="col-md-3"><label class="form-label">{{ 'Cookie lifetime (days)'|trans }}</label><input class="form-control" type="number" min="1" name="cookie_days" value="{{ s.cookie_days }}"></div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Attribution'|trans }}</label>
+            <select name="attribution" class="form-select">
+                <option value="last" {{ s.attribution == 'last' ? 'selected' }}>{{ 'Last click wins'|trans }}</option>
+                <option value="first" {{ s.attribution == 'first' ? 'selected' }}>{{ 'First click wins'|trans }}</option>
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label">{{ 'Default landing path'|trans }}</label><input class="form-control" type="text" name="landing_path" value="{{ s.landing_path }}"></div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Block self-referrals (same IP)'|trans }}</label>
+            <input type="hidden" name="block_self_referral" value="0">
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="block_self_referral" value="1" {{ s.block_self_referral ? 'checked' }}><span class="form-check-label">{{ 'Yes'|trans }}</span></label>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Match signups by IP when cookie is missing'|trans }}</label>
+            <input type="hidden" name="ip_fallback" value="0">
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="ip_fallback" value="1" {{ s.ip_fallback ? 'checked' }}><span class="form-check-label">{{ 'Yes'|trans }}</span></label>
+            <div class="form-hint">{{ 'Attributes a signup to a click from the same IP in the previous 24 hours.'|trans }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header"><h3 class="card-title">{{ 'Approval & payouts'|trans }}</h3></div>
+    <div class="card-body row g-3">
+        <div class="col-md-3"><label class="form-label">{{ 'Hold period (days)'|trans }}</label><input class="form-control" type="number" min="0" name="hold_days" value="{{ s.hold_days }}"><div class="form-hint">{{ 'Protects against refunds and chargebacks.'|trans }}</div></div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Approval mode'|trans }}</label>
+            <select name="approval_mode" class="form-select">
+                <option value="auto" {{ s.approval_mode == 'auto' ? 'selected' }}>{{ 'Automatic after hold period (cron)'|trans }}</option>
+                <option value="manual" {{ s.approval_mode == 'manual' ? 'selected' }}>{{ 'Manual approval by admin'|trans }}</option>
+            </select>
+        </div>
+        <div class="col-md-3"><label class="form-label">{{ 'Minimum payout'|trans }} ({{ cur }})</label><input class="form-control" type="number" step="0.01" min="0" name="min_payout" value="{{ s.min_payout }}"></div>
+        <div class="col-md-3">
+            <label class="form-label">{{ 'Notify affiliates by e-mail'|trans }}</label>
+            <input type="hidden" name="notify_affiliate" value="0">
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="notify_affiliate" value="1" {{ s.notify_affiliate ? 'checked' }}><span class="form-check-label">{{ 'Yes'|trans }}</span></label>
+        </div>
+        <div class="col-12">
+            <label class="form-label">{{ 'Available payout methods'|trans }}</label>
+            <input type="hidden" name="payout_methods[]" value="">
+            <div class="d-flex flex-wrap gap-3">
+            {% set labels = {'paypal':'PayPal','bank':'Bank transfer','credit':'Account credit (instant)','crypto':'Cryptocurrency','other':'Other'} %}
+            {% for key, label in labels %}
+                <label class="form-check"><input class="form-check-input" type="checkbox" name="payout_methods[]" value="{{ key }}" {{ key in s.payout_methods ? 'checked' }}><span class="form-check-label">{{ label|trans }}</span></label>
+            {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<button class="btn btn-primary mb-4" type="submit">{{ 'Save settings'|trans }}</button>
+</form>
+
+{% set d = admin.affiliate_diagnostics %}
+<div class="card mb-3">
+    <div class="card-header"><h3 class="card-title">{{ 'Tracking health'|trans }}</h3></div>
+    <div class="card-body">
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-lg-3"><div class="text-muted">{{ 'Clicks recorded'|trans }}</div><strong>{{ d.clicks_total }}</strong></div>
+            <div class="col-6 col-lg-3"><div class="text-muted">{{ 'Signups attributed'|trans }}</div><strong>{{ d.referrals_total }}</strong> <span class="small text-muted">({{ d.referrals_by_ip_match }} {{ 'by IP match'|trans }})</span></div>
+            <div class="col-6 col-lg-3"><div class="text-muted">{{ 'Commissions created'|trans }}</div><strong>{{ d.commissions_total }}</strong></div>
+            <div class="col-6 col-lg-3"><div class="text-muted">{{ 'Last automatic sync'|trans }}</div><strong>{{ d.last_sync ?: '-' }}</strong></div>
+        </div>
+        <div class="mb-3">
+            <div class="text-muted mb-1">{{ 'Event hooks'|trans }}</div>
+            {% for ev, ok in d.hooks %}
+                <span class="badge {{ ok is same as(true) ? 'bg-success' : (ok is same as(false) ? 'bg-danger' : 'bg-secondary') }} me-1">{{ ev }}{{ ok is same as(null) ? ' (?)' : '' }}</span>
+            {% endfor %}
+            <div class="form-hint">{{ 'Even if a hook is missing, the self-healing sync attributes signups and creates commissions automatically.'|trans }}</div>
+        </div>
+        <div class="mb-3 small text-muted">
+            {{ 'Signups in the last 7 days without an affiliate'|trans }}: {{ d.unattributed_signups_7d }} &middot;
+            {{ 'Paid invoices of referred clients not yet recorded as purchases'|trans }}: {{ d.unprocessed_paid_invoices_7d }} &middot;
+            {{ 'Referral base URL'|trans }}: <code>{{ d.system_url }}</code>
+        </div>
+        <a class="btn btn-primary" href="{{ 'affiliate/connect_hooks'|api_url(role: 'admin') }}" {{ fb_api_link({reload: true}) }}>{{ 'Register event hooks'|trans }}</a>
+        <a class="btn btn-outline-primary" href="{{ 'affiliate/sync'|api_url(query: {'days': 30}, role: 'admin') }}" {{ fb_api_link({reload: true}) }}>{{ 'Sync now (last 30 days)'|trans }}</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h3 class="card-title">{{ 'Per-product commission overrides'|trans }}</h3></div>
+    <div class="card-body">
+        <p class="text-muted">{{ 'A product override takes priority over the affiliate and program defaults. Set the value to 0 to exclude a product from commissions. Fixed overrides are paid per invoice item.'|trans }}</p>
+        <div class="table-responsive mb-3"><table class="table table-vcenter">
+            <thead><tr><th>{{ 'Product'|trans }}</th><th>{{ 'Rate'|trans }}</th><th></th></tr></thead>
+            <tbody>
+            {% for r in admin.affiliate_product_rate_get_list %}
+                <tr><td>{{ r.product_title ?: ('Product #' ~ r.product_id) }}</td>
+                    <td>{{ r.rate_type == 'percent' ? r.rate_value ~ '%' : r.rate_value|format_currency(cur) }}</td>
+                    <td class="text-end"><a class="btn btn-sm btn-outline-danger" href="{{ 'affiliate/product_rate_delete'|api_url(query: {'product_id': r.product_id}, role: 'admin') }}" {{ fb_api_link({reload: true}) }}>{{ 'Remove'|trans }}</a></td></tr>
+            {% else %}<tr><td colspan="3" class="text-muted text-center">{{ 'No overrides'|trans }}</td></tr>{% endfor %}
+            </tbody>
+        </table></div>
+        <form action="{{ 'affiliate/product_rate_set'|api_url(role: 'admin') }}" class="row g-2" {{ fb_api_form({reload: true}) }}>
+            <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+            <div class="col-md-4"><select name="product_id" class="form-select" required>
+                <option value="">{{ 'Select product'|trans }}</option>
+                {% for id, title in admin.product_get_pairs %}<option value="{{ id }}">{{ title }}</option>{% endfor %}
+            </select></div>
+            <div class="col-md-3"><select name="rate_type" class="form-select"><option value="percent">{{ 'Percentage'|trans }}</option><option value="fixed">{{ 'Fixed amount'|trans }}</option></select></div>
+            <div class="col-md-2"><input class="form-control" type="number" step="0.01" min="0" name="rate_value" required placeholder="{{ 'Value'|trans }}"></div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit">{{ 'Add / update override'|trans }}</button></div>
+        </form>
+    </div>
+</div>
+{% endblock %}

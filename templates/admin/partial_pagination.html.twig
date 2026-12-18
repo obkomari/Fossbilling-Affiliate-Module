@@ -1,0 +1,62 @@
+{# Tabler pagination partial for affiliate admin lists #}
+{% if list.pages is defined and list.pages > 1 %}
+    {% set q = {} %}
+    {% if request.search is defined and request.search is not empty %}
+        {% set q = q|merge({'search': request.search}) %}
+    {% endif %}
+    {% if request.status is defined and request.status is not empty %}
+        {% set q = q|merge({'status': request.status}) %}
+    {% endif %}
+    {% if request.type is defined and request.type is not empty %}
+        {% set q = q|merge({'type': request.type}) %}
+    {% endif %}
+    {% if request.affiliate_id is defined and request.affiliate_id is not empty %}
+        {% set q = q|merge({'affiliate_id': request.affiliate_id}) %}
+    {% endif %}
+    {% if request.invoice_id is defined and request.invoice_id is not empty %}
+        {% set q = q|merge({'invoice_id': request.invoice_id}) %}
+    {% endif %}
+    {% if request.per_page is defined and request.per_page is not empty %}
+        {% set q = q|merge({'per_page': request.per_page}) %}
+    {% endif %}
+
+    {% set cur_page = list.page|default(1) %}
+    {% set per_page = list.per_page|default(20) %}
+    {% set start_entry = ((cur_page - 1) * per_page) + 1 %}
+    {% set end_entry = min(cur_page * per_page, list.total|default(0)) %}
+
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <p class="m-0 text-muted">
+            {{ 'Showing'|trans }} <span>{{ start_entry }}</span> {{ 'to'|trans }} <span>{{ end_entry }}</span> {{ 'of'|trans }} <span>{{ list.total }}</span> {{ 'entries'|trans }}
+        </p>
+        <ul class="pagination m-0 ms-auto">
+            <li class="page-item {% if cur_page <= 1 %}disabled{% endif %}">
+                <a class="page-link" href="{% if cur_page > 1 %}{{ (url)|url(q|merge({'page': cur_page - 1, 'area': 'admin'})) }}{% else %}#{% endif %}" tabindex="-1" aria-disabled="{% if cur_page <= 1 %}true{% else %}false{% endif %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="15 6 9 12 15 18" /></svg>
+                    {{ 'prev'|trans }}
+                </a>
+            </li>
+            {% for i in 1..list.pages %}
+                {% if i == 1 or i == list.pages or (i >= cur_page - 2 and i <= cur_page + 2) %}
+                    <li class="page-item {% if i == cur_page %}active{% endif %}">
+                        <a class="page-link" href="{{ (url)|url(q|merge({'page': i, 'area': 'admin'})) }}">{{ i }}</a>
+                    </li>
+                {% elseif i == cur_page - 3 or i == cur_page + 3 %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                {% endif %}
+            {% endfor %}
+            <li class="page-item {% if cur_page >= list.pages %}disabled{% endif %}">
+                <a class="page-link" href="{% if cur_page < list.pages %}{{ (url)|url(q|merge({'page': cur_page + 1, 'area': 'admin'})) }}{% else %}#{% endif %}" aria-disabled="{% if cur_page >= list.pages %}true{% else %}false{% endif %}">
+                    {{ 'next'|trans }}
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="9 6 15 12 9 18" /></svg>
+                </a>
+            </li>
+        </ul>
+    </div>
+{% elseif list.total is defined and list.total > 0 %}
+    <div class="d-flex align-items-center justify-content-between">
+        <p class="m-0 text-muted">
+            {{ 'Showing'|trans }} <span>1</span> {{ 'to'|trans }} <span>{{ list.total }}</span> {{ 'of'|trans }} <span>{{ list.total }}</span> {{ 'entries'|trans }}
+        </p>
+    </div>
+{% endif %}

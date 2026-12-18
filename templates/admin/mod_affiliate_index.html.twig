@@ -1,0 +1,49 @@
+{% extends "layout_default.html.twig" %}
+{% block meta_title %}{{ 'Affiliates'|trans }}{% endblock %}
+{% set active_menu = 'affiliate' %}
+{% block breadcrumbs %}
+<ul class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ '/'|url({area: 'admin'}) }}">{{ 'Home'|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ 'Affiliates'|trans }}</li>
+</ul>
+{% endblock %}
+
+{% block content %}
+{% set s = admin.affiliate_get_stats %}
+{% set cur = s.currency %}
+<div class="row row-cards mb-3">
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Active affiliates'|trans }}</div><h2 class="mb-0">{{ s.affiliates.active }}</h2>
+        {% if s.affiliates.pending > 0 %}<a href="{{ ('affiliate/affiliates'|url({area: 'admin'}) ~ '?' ~ ({'status':'pending'}|url_encode)) }}" class="small text-warning">{{ s.affiliates.pending }} {{ 'awaiting approval'|trans }}</a>{% endif %}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Clicks (30 days)'|trans }}</div><h2 class="mb-0">{{ s.clicks_30d }}</h2><span class="small text-muted">{{ s.clicks_total }} {{ 'total'|trans }}</span></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Referred signups (30 days)'|trans }}</div><h2 class="mb-0">{{ s.referrals_30d }}</h2><span class="small text-muted">{{ s.referrals_total }} {{ 'total'|trans }} &middot; {{ s.purchases_total }} {{ 'paid invoices'|trans }}</span></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Pending payouts'|trans }}</div><h2 class="mb-0">{{ s.payouts_pending_amount|format_currency(cur) }}</h2>
+        <a href="{{ ('affiliate/payouts'|url({area: 'admin'}) ~ '?' ~ ({'status':'pending'}|url_encode)) }}" class="small">{{ s.payouts_pending_count }} {{ 'request(s)'|trans }}</a></div></div></div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Commissions in hold / pending'|trans }}</div><h3 class="mb-0">{{ s.commissions.pending|format_currency(cur) }}</h3></div></div></div>
+    <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Approved (owed to affiliates)'|trans }}</div><h3 class="mb-0">{{ s.commissions.approved|format_currency(cur) }}</h3></div></div></div>
+    <div class="col-md-4"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Paid out'|trans }}</div><h3 class="mb-0">{{ s.commissions.paid|format_currency(cur) }}</h3></div></div></div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h3 class="card-title">{{ 'Top affiliates'|trans }}</h3></div>
+    <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+            <thead><tr><th>{{ 'Affiliate'|trans }}</th><th>{{ 'Code'|trans }}</th><th>{{ 'Referrals'|trans }}</th><th>{{ 'Earned'|trans }}</th></tr></thead>
+            <tbody>
+            {% for a in s.top_affiliates %}
+                <tr>
+                    <td><a href="{{ 'affiliate/manage'|url({area: 'admin'}) }}?id={{ a.id }}">{{ a.first_name }} {{ a.last_name }}</a><div class="small text-muted">{{ a.email }}</div></td>
+                    <td><code>{{ a.code }}</code></td>
+                    <td>{{ a.referrals }}</td>
+                    <td>{{ a.earned|format_currency(cur) }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-center text-muted">{{ 'No affiliates yet'|trans }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

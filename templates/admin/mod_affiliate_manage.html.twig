@@ -1,0 +1,103 @@
+{% extends "layout_default.html.twig" %}
+{% block meta_title %}{{ 'Manage affiliate'|trans }}{% endblock %}
+{% set active_menu = 'affiliate' %}
+{% block breadcrumbs %}
+<ul class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ '/'|url({area: 'admin'}) }}">{{ 'Home'|trans }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ 'affiliate/affiliates'|url({area: 'admin'}) }}">{{ 'Affiliates'|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ 'Manage'|trans }}</li>
+</ul>
+{% endblock %}
+
+{% block content %}
+{% set a = admin.affiliate_get({"id": affiliate_id}) %}
+{% set cur = a.currency %}
+<div class="row row-cards mb-3">
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Available'|trans }}</div><h3 class="mb-0">{{ a.balance.available|format_currency(cur) }}</h3></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Pending / on hold'|trans }}</div><h3 class="mb-0">{{ a.balance.pending|format_currency(cur) }}</h3></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'In payout request'|trans }}</div><h3 class="mb-0">{{ a.balance.in_payout|format_currency(cur) }}</h3></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Paid'|trans }}</div><h3 class="mb-0">{{ a.balance.paid|format_currency(cur) }}</h3></div></div></div>
+</div>
+
+<div class="row row-cards mb-3">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">{{ a.first_name }} {{ a.last_name }} <span class="text-muted">&lt;{{ a.email }}&gt;</span></h3></div>
+            <div class="card-body">
+                <form action="{{ 'affiliate/update'|api_url(role: 'admin') }}" {{ fb_api_form({message: 'Affiliate updated'|trans}) }}>
+                    <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+                    <input type="hidden" name="id" value="{{ a.id }}">
+                    <div class="row g-3">
+                        <div class="col-md-4"><label class="form-label">{{ 'Status'|trans }}</label>
+                            <select name="status" class="form-select">{% for st in ['pending','active','suspended','rejected'] %}<option value="{{ st }}" {{ a.status == st ? 'selected' }}>{{ st|capitalize }}</option>{% endfor %}</select></div>
+                        <div class="col-md-4"><label class="form-label">{{ 'Referral code'|trans }}</label><input class="form-control" type="text" name="code" value="{{ a.code }}"></div>
+                        <div class="col-md-4"><label class="form-label">{{ 'Payout method'|trans }}</label>
+                            <select name="payout_method" class="form-select"><option value="">-</option>{% for m in ['paypal','bank','credit','crypto','other'] %}<option value="{{ m }}" {{ a.payout_method == m ? 'selected' }}>{{ m|capitalize }}</option>{% endfor %}</select></div>
+                        <div class="col-md-4"><label class="form-label">{{ 'Custom commission type'|trans }}</label>
+                            <select name="commission_type" class="form-select">
+                                <option value="">{{ 'Use program default'|trans }}</option>
+                                <option value="percent" {{ a.commission_type == 'percent' ? 'selected' }}>{{ 'Percentage'|trans }}</option>
+                                <option value="fixed" {{ a.commission_type == 'fixed' ? 'selected' }}>{{ 'Fixed amount'|trans }}</option>
+                            </select></div>
+                        <div class="col-md-4"><label class="form-label">{{ 'Custom commission value'|trans }}</label><input class="form-control" type="number" step="0.01" min="0" name="commission_value" value="{{ a.commission_value }}"></div>
+                        <div class="col-12"><label class="form-label">{{ 'Payout details'|trans }}</label><textarea class="form-control" name="payout_details" rows="2">{{ a.payout_details }}</textarea></div>
+                        <div class="col-12"><label class="form-label">{{ 'Internal notes'|trans }}</label><textarea class="form-control" name="notes" rows="3">{{ a.notes }}</textarea></div>
+                    </div>
+                    <button class="btn btn-primary mt-3" type="submit">{{ 'Save'|trans }}</button>
+                    <a class="btn btn-outline-danger mt-3" href="{{ 'affiliate/delete'|api_url(query: {'id': a.id}, role: 'admin') }}" {{ fb_api_link({modal: {type: 'confirm', title: 'Delete this affiliate and all of their tracking data, commissions and payouts?'|trans}, redirect: 'affiliate/affiliates'|url({area: 'admin'})}) }}>{{ 'Delete'|trans }}</a>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><h3 class="card-title">{{ 'Performance'|trans }}</h3></div>
+            <div class="card-body">
+                <div>{{ 'Clicks'|trans }}: <strong>{{ a.stats.clicks }}</strong> ({{ a.stats.unique_clicks }} {{ 'unique'|trans }})</div>
+                <div>{{ 'Signups'|trans }}: <strong>{{ a.stats.signups }}</strong></div>
+                <div>{{ 'Paying referrals'|trans }}: <strong>{{ a.stats.paying_referrals }}</strong></div>
+                <div>{{ 'Paid invoices'|trans }}: <strong>{{ a.stats.purchases }}</strong> ({{ a.stats.sales|format_currency(a.currency) }})</div>
+                <div>{{ 'Signup conversion'|trans }}: <strong>{{ a.stats.conversion_rate }}%</strong></div>
+                <div>{{ 'Lifetime earned'|trans }}: <strong>{{ a.balance.lifetime|format_currency(cur) }}</strong></div>
+                <div class="small text-muted mt-2">{{ 'Link'|trans }}: <code>{{ 'affiliate'|url({area: 'client'}) }}?ref={{ a.code }}</code></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">{{ 'Manual adjustment'|trans }}</h3></div>
+            <div class="card-body">
+                <form action="{{ 'affiliate/commission_create'|api_url(role: 'admin') }}" {{ fb_api_form({reload: true}) }}>
+                    <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+                    <input type="hidden" name="affiliate_id" value="{{ a.id }}">
+                    <input class="form-control mb-2" type="number" step="0.01" name="amount" required placeholder="{{ 'Amount (negative to deduct)'|trans }}">
+                    <input class="form-control mb-2" type="text" name="description" placeholder="{{ 'Description'|trans }}">
+                    <button class="btn btn-outline-primary" type="submit">{{ 'Add adjustment'|trans }}</button>
+                </form>
+                <hr>
+                <a class="btn btn-outline-success" href="{{ 'affiliate/payout_create'|api_url(query: {'affiliate_id': a.id}, role: 'admin') }}" {{ fb_api_link({reload: true}) }}>{{ 'Create payout from available balance'|trans }}</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% set commissions = admin.affiliate_commission_get_list({"affiliate_id": a.id, "per_page": 15}) %}
+<div class="card mb-3">
+    <div class="card-header"><h3 class="card-title">{{ 'Recent commissions'|trans }}</h3><div class="card-actions"><a href="{{ ('affiliate/commissions'|url({area: 'admin'}) ~ '?' ~ ({'affiliate_id': a.id}|url_encode)) }}">{{ 'View all'|trans }}</a></div></div>
+    <div class="table-responsive"><table class="table card-table table-vcenter">
+        <thead><tr><th>#</th><th>{{ 'Type'|trans }}</th><th>{{ 'Invoice'|trans }}</th><th>{{ 'Amount'|trans }}</th><th>{{ 'Status'|trans }}</th><th>{{ 'Date'|trans }}</th></tr></thead>
+        <tbody>{% for c in commissions.list %}
+            <tr><td>{{ c.id }}</td><td>{{ c.type }}</td><td>{% if c.invoice_id %}<a href="{{ 'invoice/manage'|url({area: 'admin'}) }}/{{ c.invoice_id }}">#{{ c.invoice_id }}</a>{% endif %}</td><td>{{ c.amount|format_currency(c.currency) }}</td><td>{{ c.status }}</td><td>{{ c.created_at|date('Y-m-d') }}</td></tr>
+        {% else %}<tr><td colspan="6" class="text-center text-muted">{{ 'None'|trans }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+</div>
+
+{% set refs = admin.affiliate_referral_get_list({"affiliate_id": a.id, "per_page": 15}) %}
+<div class="card">
+    <div class="card-header"><h3 class="card-title">{{ 'Referred clients'|trans }}</h3></div>
+    <div class="table-responsive"><table class="table card-table table-vcenter">
+        <thead><tr><th>{{ 'Client'|trans }}</th><th>{{ 'Signed up'|trans }}</th><th>{{ 'Earned'|trans }}</th></tr></thead>
+        <tbody>{% for r in refs.list %}
+            <tr><td><a href="{{ 'client/manage'|url({area: 'admin'}) }}/{{ r.client_id }}">{{ r.first_name }} {{ r.last_name }}</a></td><td>{{ r.created_at|date('Y-m-d') }}</td><td>{{ r.earned|format_currency(cur) }}</td></tr>
+        {% else %}<tr><td colspan="3" class="text-center text-muted">{{ 'None'|trans }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+</div>
+{% endblock %}

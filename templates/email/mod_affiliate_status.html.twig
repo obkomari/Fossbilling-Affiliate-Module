@@ -1,0 +1,13 @@
+{% block subject %}Your affiliate account is now {{ affiliate_status }}{% endblock %}
+{% block content %}
+{% apply markdown_to_html %}
+Hi {{ c.first_name }},
+
+{% if affiliate_status == 'active' %}Your affiliate account is **active**. Log in to your [affiliate dashboard]({{ 'affiliate'|url }}) to grab your referral link.
+{% elseif affiliate_status == 'pending' %}Thanks for applying to our affiliate program. We will review your application and get back to you shortly.
+{% else %}The status of your affiliate account is now **{{ affiliate_status }}**. Please contact support if you have any questions.
+{% endif %}
+
+{{ guest.system_company.name }}
+{% endapply %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{#
+  Tide dashboard widget (optional).
+  Copy to:  <FOSSBilling>/themes/tide/html/custom/dashboard.widgets.twig
+  Tide renders this file inside the dashboard widgets grid, so it uses a plain column.
+#}
+{% if guest.extension_is_on({"mod":"affiliate"}) %}
+    {% set aff = client.affiliate_get_overview %}
+    {% if aff.program.enabled %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-header"><h3 class="card-title">{{ 'Affiliate program'|trans }}</h3></div>
+            <div class="card-body">
+                {% if aff.is_affiliate and aff.affiliate.status == 'active' %}
+                    <div class="text-muted">{{ 'Available to withdraw'|trans }}</div>
+                    <div class="h2">{{ aff.balance.available|format_currency(aff.program.currency) }}</div>
+                    <div class="small text-muted mb-2">{{ aff.stats.signups }} {{ 'referred signups'|trans }}</div>
+                    <a href="{{ 'affiliate'|url }}" class="btn btn-primary btn-sm">{{ 'Open dashboard'|trans }}</a>
+                {% else %}
+                    <p class="mb-2">{{ 'Earn commissions by referring new customers.'|trans }}</p>
+                    <a href="{{ 'affiliate'|url }}" class="btn btn-primary btn-sm">{{ 'Learn more'|trans }}</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endif %}

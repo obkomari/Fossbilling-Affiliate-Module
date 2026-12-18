@@ -1,0 +1,14 @@
+{% block subject %}You earned a new affiliate commission{% endblock %}
+{% block content %}
+{% apply markdown_to_html %}
+Hi {{ c.first_name }},
+
+Great news - one of your referrals just paid an invoice and you earned **{{ commission_amount }} {{ commission_currency }}**.
+
+{% if commission_status == 'pending' %}This commission will be confirmed after a {{ hold_days }}-day hold period, then become available for payout.{% else %}This commission is already available for payout.{% endif %}
+
+You can follow your earnings and request payouts in your [affiliate dashboard]({{ 'affiliate'|url }}).
+
+{{ guest.system_company.name }}
+{% endapply %}
+{% endblock %}

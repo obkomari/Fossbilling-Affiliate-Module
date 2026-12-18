@@ -1,0 +1,23 @@
+{
+    "manifest_version": 1,
+    "id": "affiliate",
+    "name": "Affiliate",
+    "description": "Full affiliate / referral program: tracking links, signup attribution, recurring commissions, hold periods, refund clawbacks, payouts (PayPal, bank, crypto, account credit), admin management and a client-area dashboard.",
+    "version": "1.2.2",
+    "type": "module",
+    "icon_url": "icon.svg",
+    "author": {
+        "name": "Community",
+        "url": "https://fossbilling.org"
+    },
+    "license": "Apache-2.0",
+    "license_name": "Apache-2.0",
+    "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "homepage": "https://fossbilling.org",
+    "download_url": "",
+    "minimum_boxbilling_version": "0.8.0",
+    "requires": {
+        "fossbilling": ">=0.8.0",
+        "php": ">=8.2"
+    }
+}

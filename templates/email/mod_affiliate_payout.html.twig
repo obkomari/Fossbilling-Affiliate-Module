@@ -1,0 +1,16 @@
+{% block subject %}Your affiliate payout was {{ payout_status }}{% endblock %}
+{% block content %}
+{% apply markdown_to_html %}
+Hi {{ c.first_name }},
+
+Your affiliate payout of **{{ payout_amount }} {{ payout_currency }}** (method: {{ payout_method }}) has been **{{ payout_status }}**.
+
+{% if payout_reference %}Reference: {{ payout_reference }}{% endif %}
+
+{% if payout_note %}Note: {{ payout_note }}{% endif %}
+
+{% if payout_status == 'rejected' %}The amount has been returned to your available balance.{% endif %}
+
+{{ guest.system_company.name }}
+{% endapply %}
+{% endblock %}

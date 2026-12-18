@@ -1,0 +1,181 @@
+{% extends request.ajax ? "layout_blank.html.twig" : "layout_default.html.twig" %}
+{% block meta_title %}{{ 'Affiliate program'|trans }}{% endblock %}
+{% block body_class %}affiliate{% endblock %}
+
+{% block content %}
+{% set o = client.affiliate_get_overview %}
+{% set p = o.program %}
+{% set cur = p.currency %}
+{% set client_cur = o.client_currency|default(cur) %}
+{% set client_rate = o.client_rate|default(1.0) %}
+
+<div class="page-header d-print-none d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h2 class="page-title m-0">{{ 'Affiliate program'|trans }}</h2>
+    <a href="{{ 'affiliate/about'|url }}" class="btn btn-outline-secondary btn-sm">{{ 'Program Details & Terms'|trans }}</a>
+</div>
+
+{% if not p.enabled %}
+    <div class="alert alert-warning">{{ 'The affiliate program is currently unavailable.'|trans }}</div>
+
+{% elseif not o.is_affiliate %}
+    <div class="card">
+        <div class="card-body">
+            <h3>{{ 'Earn money by referring new customers'|trans }}</h3>
+            <p>
+                {% if p.commission_type == 'percent' %}{{ 'Earn'|trans }} <strong>{{ p.commission_value }}%</strong>{% else %}{{ 'Earn'|trans }} <strong>{{ p.commission_value|format_currency(cur) }}</strong> {{ 'per paid invoice'|trans }}{% endif %}
+                {% if p.commission_duration == 'first' %}{{ 'on the first payment of every customer you refer.'|trans }}
+                {% elseif p.commission_duration == 'months' %}{{ 'on every payment for the first'|trans }} {{ p.commission_months }} {{ 'months.'|trans }}
+                {% else %}{{ 'on every payment, for as long as they stay a customer.'|trans }}{% endif %}
+                {% if p.signup_bonus > 0 %} {{ 'Plus a'|trans }} {{ p.signup_bonus|format_currency(cur) }} {{ 'bonus when they make their first payment.'|trans }}{% endif %}
+            </p>
+            {% if p.program_description %}<p style="white-space:pre-line">{{ p.program_description }}</p>{% endif %}
+            <ul class="text-muted">
+                <li>{{ 'Referrals are tracked for'|trans }} {{ p.cookie_days }} {{ 'days after the click.'|trans }}</li>
+                <li>{{ 'Commissions are confirmed after'|trans }} {{ p.hold_days }} {{ 'days.'|trans }}</li>
+                <li>{{ 'Minimum payout:'|trans }} {{ p.min_payout|format_currency(cur) }}{% if p.converted_min_payout['TZS'] is defined %} <span class="text-muted">(≈ {{ p.converted_min_payout['TZS']|format_currency('TZS') }})</span>{% elseif p.converted_min_payout is defined and p.converted_min_payout[client_cur] is defined and client_cur != cur %} <span class="text-muted">(≈ {{ p.converted_min_payout[client_cur]|format_currency(client_cur) }})</span>{% endif %}</li>
+            </ul>
+            {% if p.registration == 'closed' %}
+                <div class="alert alert-info mb-0">{{ 'The program is invitation-only. Please contact support.'|trans }}</div>
+            {% else %}
+                <form action="{{ 'affiliate/join'|api_url(role: 'client') }}" {{ fb_api_form({reload: true}) }}>
+                    <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+                    {% if p.terms_url %}
+                        <label class="form-check mb-3"><input class="form-check-input" type="checkbox" name="accept_terms" value="1" required>
+                            <span class="form-check-label">{{ 'I agree to the'|trans }} <a href="{{ p.terms_url }}" target="_blank" rel="noopener">{{ 'affiliate terms'|trans }}</a></span></label>
+                    {% endif %}
+                    <button class="btn btn-primary" type="submit">{{ p.registration == 'approval' ? 'Apply to join'|trans : 'Join now'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+{% else %}
+    {% set a = o.affiliate %}
+    {% if a.status == 'pending' %}
+        <div class="alert alert-info">{{ 'Your application is awaiting approval. We will e-mail you once it is reviewed.'|trans }}</div>
+    {% elseif a.status != 'active' %}
+        <div class="alert alert-danger">{{ 'Your affiliate account is'|trans }} <strong>{{ a.status }}</strong>. {{ 'Please contact support.'|trans }}</div>
+    {% endif %}
+
+    {% if a.status == 'active' %}
+    <div class="card mb-3">
+        <div class="card-body">
+            <h4 class="card-title">{{ 'Your referral link'|trans }}</h4>
+            <div class="input-group mb-2">
+                <input type="text" class="form-control" id="aff-link" value="{{ o.link }}" readonly>
+                <button class="btn btn-primary" type="button" id="aff-copy">{{ 'Copy'|trans }}</button>
+            </div>
+            <div class="row g-2">
+                <div class="col-md-8"><input type="text" class="form-control" id="aff-path" placeholder="{{ 'Deep link: page path, e.g. /order/hosting (optional)'|trans }}"></div>
+                <div class="col-md-4"><button class="btn btn-outline-primary w-100" type="button" id="aff-build">{{ 'Generate deep link'|trans }}</button></div>
+            </div>
+            {% if o.link_alt %}<div class="text-muted small mb-2">{{ 'Short link (optional, needs URL rewriting)'|trans }}: <code>{{ o.link_alt }}</code></div>{% endif %}
+            <div class="text-muted small mt-2">{{ 'Your commission'|trans }}: {{ a.commission_type == 'percent' ? a.commission_value ~ '%' : a.commission_value|format_currency(cur) }} &middot; {{ 'cookie'|trans }}: {{ p.cookie_days }} {{ 'days'|trans }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% set b = o.balance %}
+    {% set st = o.stats %}
+    <div class="row row-cards mb-3">
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Available to withdraw'|trans }}</div><h3 class="mb-0">{{ b.available|format_currency(cur) }}</h3>{% if client_cur != cur %}<div class="small text-muted">≈ {{ (b.available * client_rate)|format_currency(client_cur) }}</div>{% endif %}</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Pending (hold period)'|trans }}</div><h3 class="mb-0">{{ b.pending|format_currency(cur) }}</h3>{% if client_cur != cur %}<div class="small text-muted">≈ {{ (b.pending * client_rate)|format_currency(client_cur) }}</div>{% endif %}</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Requested'|trans }}</div><h3 class="mb-0">{{ b.in_payout|format_currency(cur) }}</h3>{% if client_cur != cur %}<div class="small text-muted">≈ {{ (b.in_payout * client_rate)|format_currency(client_cur) }}</div>{% endif %}</div></div></div>
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Total paid'|trans }}</div><h3 class="mb-0">{{ b.paid|format_currency(cur) }}</h3>{% if client_cur != cur %}<div class="small text-muted">≈ {{ (b.paid * client_rate)|format_currency(client_cur) }}</div>{% endif %}</div></div></div>
+    </div>
+    <div class="row row-cards mb-3">
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Clicks'|trans }}</div><h4 class="mb-0">{{ st.clicks }}</h4><span class="small text-muted">{{ st.unique_clicks }} {{ 'unique'|trans }}</span></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Signups'|trans }}</div><h4 class="mb-0">{{ st.signups }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Paying customers'|trans }}</div><h4 class="mb-0">{{ st.paying_referrals }}</h4></div></div></div>
+        <div class="col-6 col-lg-3"><div class="card"><div class="card-body"><div class="text-muted">{{ 'Paid invoices'|trans }}</div><h4 class="mb-0">{{ st.purchases }}</h4></div></div></div>
+    </div>
+
+    <div class="row row-cards mb-3">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header"><h3 class="card-title">{{ 'Payout settings'|trans }}</h3></div>
+                <div class="card-body">
+                    <form action="{{ 'affiliate/payout_settings_update'|api_url(role: 'client') }}" {{ fb_api_form({message: 'Payout settings saved'|trans}) }}>
+                        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}">
+                        <div class="mb-3"><label class="form-label">{{ 'Method'|trans }}</label>
+                            <select name="payout_method" class="form-select">
+                                {% set names = {'paypal':'PayPal','bank':'Bank transfer','credit':'Account credit (instant)','crypto':'Cryptocurrency','other':'Other'} %}
+                                {% for m in p.payout_methods %}<option value="{{ m }}" {{ a.payout_method == m ? 'selected' }}>{{ names[m]|trans }}</option>{% endfor %}
+                            </select></div>
+                        <div class="mb-3"><label class="form-label">{{ 'Details (PayPal e-mail, IBAN, wallet address...)'|trans }}</label>
+                            <textarea class="form-control" name="payout_details" rows="3">{{ a.payout_details }}</textarea></div>
+                        <button class="btn btn-primary" type="submit">{{ 'Save'|trans }}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header"><h3 class="card-title">{{ 'Request a payout'|trans }}</h3></div>
+                <div class="card-body">
+                    <p>{{ 'Available'|trans }}: <strong>{{ b.available|format_currency(cur) }}</strong><br><span class="text-muted">{{ 'Minimum payout'|trans }}: {{ p.min_payout|format_currency(cur) }}</span></p>
+                    {% if a.status == 'active' %}
+                    <a class="btn btn-success" href="{{ 'affiliate/payout_request'|api_url(role: 'client') }}" {{ fb_api_link({modal: {type: 'confirm', title: 'Request payout of your full available balance?'|trans}, reload: true}) }}>{{ 'Request payout'|trans }}</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% set commissions = client.affiliate_commission_get_list({"per_page": 25}) %}
+    <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">{{ 'Commissions'|trans }}</h3></div>
+        <div class="table-responsive"><table class="table card-table table-vcenter">
+            <thead><tr><th>{{ 'Date'|trans }}</th><th>{{ 'Description'|trans }}</th><th>{{ 'Amount'|trans }}</th><th>{{ 'Status'|trans }}</th><th>{{ 'Available from'|trans }}</th></tr></thead>
+            <tbody>{% for c in commissions.list %}
+                <tr><td>{{ c.created_at|date('Y-m-d') }}</td><td>{{ c.description }}</td><td>{{ c.amount|format_currency(c.currency) }}</td>
+                    <td><span class="badge {{ c.status == 'approved' ? 'bg-success' : (c.status == 'paid' ? 'bg-primary' : (c.status == 'pending' ? 'bg-warning' : 'bg-secondary')) }}">{{ c.status }}</span></td>
+                    <td>{{ c.available_at ? c.available_at|date('Y-m-d') : '' }}</td></tr>
+            {% else %}<tr><td colspan="5" class="text-center text-muted">{{ 'No commissions yet'|trans }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    {% set referrals = client.affiliate_referral_get_list({"per_page": 25}) %}
+    <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">{{ 'Referred customers'|trans }}</h3></div>
+        <div class="table-responsive"><table class="table card-table table-vcenter">
+            <thead><tr><th>{{ 'Customer'|trans }}</th><th>{{ 'Signed up'|trans }}</th><th>{{ 'You earned'|trans }}</th></tr></thead>
+            <tbody>{% for r in referrals.list %}
+                <tr><td>{{ r.display }} <span class="text-muted small">{{ r.email }}</span></td><td>{{ r.created_at|date('Y-m-d') }}</td><td>{{ r.earned|format_currency(r.currency) }}</td></tr>
+            {% else %}<tr><td colspan="3" class="text-center text-muted">{{ 'No referrals yet. Share your link to get started!'|trans }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+
+    {% set payouts = client.affiliate_payout_get_list({"per_page": 25}) %}
+    <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">{{ 'Payout history'|trans }}</h3></div>
+        <div class="table-responsive"><table class="table card-table table-vcenter">
+            <thead><tr><th>{{ 'Requested'|trans }}</th><th>{{ 'Amount'|trans }}</th><th>{{ 'Method'|trans }}</th><th>{{ 'Status'|trans }}</th><th>{{ 'Reference / note'|trans }}</th><th></th></tr></thead>
+            <tbody>{% for x in payouts.list %}
+                <tr><td>{{ x.created_at|date('Y-m-d') }}</td><td>{{ x.amount|format_currency(x.currency) }}</td><td>{{ x.method }}</td>
+                    <td><span class="badge {{ x.status == 'paid' ? 'bg-success' : (x.status == 'pending' ? 'bg-warning' : 'bg-secondary') }}">{{ x.status }}</span></td>
+                    <td>{{ x.transaction_ref }} {{ x.admin_note }}</td>
+                    <td class="text-end">{% if x.status == 'pending' %}<a class="btn btn-sm btn-outline-danger" href="{{ 'affiliate/payout_cancel'|api_url(query: {'id': x.id}, role: 'client') }}" {{ fb_api_link({modal: {type: 'confirm', title: 'Cancel this payout request?'|trans}, reload: true}) }}>{{ 'Cancel'|trans }}</a>{% endif %}</td></tr>
+            {% else %}<tr><td colspan="6" class="text-center text-muted">{{ 'No payouts yet'|trans }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block js %}
+<script>
+(function () {
+    var link = document.getElementById('aff-link');
+    if (!link) { return; }
+    var base = link.value;
+    document.getElementById('aff-copy').addEventListener('click', function () {
+        link.select();
+        if (navigator.clipboard) { navigator.clipboard.writeText(link.value); } else { document.execCommand('copy'); }
+    });
+    document.getElementById('aff-build').addEventListener('click', function () {
+        var path = document.getElementById('aff-path').value.trim();
+        link.value = (path && path.charAt(0) === '/' && path.indexOf('//') !== 0) ? base + (base.indexOf('?') > -1 ? '&' : '?') + 'to=' + encodeURIComponent(path) : base;
+    });
+})();
+</script>
+{% endblock %}

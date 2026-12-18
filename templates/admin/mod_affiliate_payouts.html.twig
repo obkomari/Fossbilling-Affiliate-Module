@@ -1,0 +1,53 @@
+{% extends "layout_default.html.twig" %}
+{% block meta_title %}{{ 'Affiliate payouts'|trans }}{% endblock %}
+{% set active_menu = 'affiliate' %}
+{% block breadcrumbs %}
+<ul class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ '/'|url({area: 'admin'}) }}">{{ 'Home'|trans }}</a></li>
+    <li class="breadcrumb-item"><a href="{{ 'affiliate'|url({area: 'admin'}) }}">{{ 'Affiliates'|trans }}</a></li>
+    <li class="breadcrumb-item active">{{ 'Payouts'|trans }}</li>
+</ul>
+{% endblock %}
+{% block content %}
+{% set list = admin.affiliate_payout_get_list({"status": request.status, "affiliate_id": request.affiliate_id, "page": request.page, "per_page": 20}) %}
+<div class="card mb-3"><div class="card-body">
+    <form method="get" action="{{ 'affiliate/payouts'|url({area: 'admin'}) }}" class="row g-2">
+        <div class="col-md-3"><select name="status" class="form-select"><option value="">{{ 'All statuses'|trans }}</option>
+            {% for st in ['pending','paid','rejected','cancelled'] %}<option value="{{ st }}" {{ request.status == st ? 'selected' }}>{{ st|capitalize }}</option>{% endfor %}</select></div>
+        <div class="col-auto"><button class="btn btn-primary" type="submit">{{ 'Filter'|trans }}</button></div>
+    </form>
+</div></div>
+
+<div class="card">
+    <div class="table-responsive"><table class="table card-table table-vcenter">
+        <thead><tr><th>#</th><th>{{ 'Affiliate'|trans }}</th><th>{{ 'Amount'|trans }}</th><th>{{ 'Method / details'|trans }}</th><th>{{ 'Status'|trans }}</th><th>{{ 'Requested'|trans }}</th><th>{{ 'Process'|trans }}</th></tr></thead>
+        <tbody>{% for p in list.list %}
+            <tr>
+                <td>{{ p.id }}</td>
+                <td><a href="{{ 'affiliate/manage'|url({area: 'admin'}) }}?id={{ p.affiliate_id }}">{{ p.first_name }} {{ p.last_name }}</a><div class="small text-muted">{{ p.email }}</div></td>
+                <td><strong>{{ p.amount|format_currency(p.currency) }}</strong></td>
+                <td><strong>{{ p.method }}</strong><div class="small text-muted" style="white-space:pre-wrap;max-width:260px">{{ p.details }}</div></td>
+                <td><span class="badge {{ p.status == 'paid' ? 'bg-success' : (p.status == 'pending' ? 'bg-warning' : 'bg-secondary') }}">{{ p.status }}</span>
+                    {% if p.transaction_ref %}<div class="small text-muted">{{ p.transaction_ref }}</div>{% endif %}
+                    {% if p.admin_note %}<div class="small text-muted">{{ p.admin_note }}</div>{% endif %}</td>
+                <td>{{ p.created_at|date('Y-m-d H:i') }}</td>
+                <td>
+                {% if p.status == 'pending' %}
+                    <form action="{{ 'affiliate/payout_mark_paid'|api_url(role: 'admin') }}" class="d-flex gap-1 mb-1" {{ fb_api_form({reload: true}) }}>
+                        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"><input type="hidden" name="id" value="{{ p.id }}">
+                        <input class="form-control form-control-sm" type="text" name="transaction_ref" placeholder="{{ p.method == 'credit' ? 'Auto: account credit' : 'Transaction ref.' }}">
+                        <button class="btn btn-sm btn-success" type="submit">{{ p.method == 'credit' ? 'Credit account'|trans : 'Mark paid'|trans }}</button>
+                    </form>
+                    <form action="{{ 'affiliate/payout_reject'|api_url(role: 'admin') }}" class="d-flex gap-1" {{ fb_api_form({reload: true}) }}>
+                        <input type="hidden" name="CSRFToken" value="{{ CSRFToken }}"><input type="hidden" name="id" value="{{ p.id }}">
+                        <input class="form-control form-control-sm" type="text" name="admin_note" placeholder="{{ 'Reason (shown to affiliate)'|trans }}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">{{ 'Reject'|trans }}</button>
+                    </form>
+                {% elseif p.processed_at %}<span class="text-muted small">{{ p.processed_at|date('Y-m-d') }}</span>{% endif %}
+                </td>
+            </tr>
+        {% else %}<tr><td colspan="7" class="text-center text-muted">{{ 'No payouts found'|trans }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="card-footer">{% include "partial_pagination.html.twig" with {'list': list, 'url': 'affiliate/payouts'} %}</div>
+</div>
+{% endblock %}
